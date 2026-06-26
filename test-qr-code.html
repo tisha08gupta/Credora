@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test QR Code - CRT-123456</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+    <div style="text-align: center; margin-top: 50px;">
+        <h1>Test QR Code for Certificate Verification</h1>
+        <p>Certificate ID: <strong>CRT-123456</strong></p>
+        <div id="qrcode" style="margin: 20px auto; width: 300px; height: 300px;"></div>
+        <p>Scan this QR code with your phone's camera in the Credora app</p>
+    </div>
+
+    <script>
+        // Generate QR code for CRT-123456
+        QRCode.toCanvas(document.getElementById('qrcode'), 'CRT-123456', {
+            width: 300,
+            height: 300,
+            color: {
+                dark: '#000000',
+                light: '#ffffff'
+            }
+        }, function (error) {
+            if (error) console.error(error);
+            console.log('QR code generated!');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+// Prisma Schema for Credora Certificate Management System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== ENUMS =====
+
+enum UserRole {
+  ADMIN
+  INSTITUTE
+  STUDENT
+}
+
+enum InstituteType {
+  UNIVERSITY
+  COLLEGE
+  INSTITUTE
+  TRAINING_CENTER
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ===== MODELS =====
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  institute Institute?
+  student   Student?
+
+  @@index([email])
+  @@map("users")
+}
+
+model Institute {
+  id                    String         @id @default(cuid())
+  userId                String         @unique
+  name                  String
+  email                 String         @unique
+  phone                 String
+  address               String
+  type                  InstituteType
+  website               String?
+  logo                  String?        // Cloudinary URL
+  registrationNumber    String
+  authorizedPersonName  String
+  authorizedPersonId    String?        // Cloudinary URL
+  addressProof          String?        // Cloudinary URL
+  
+  // Approval workflow
+  approvalStatus        ApprovalStatus @default(PENDING)
+  approvedBy            String?
+  approvalDate          DateTime?
+  rejectionReason       String?
+  submittedDate         DateTime       @default(now())
+  
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  // Relations
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  students              Student[]
+  certificates          Certificate[]
+
+  @@index([email])
+  @@index([approvalStatus])
+  @@map("institutes")
+}
+
+model Student {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  instituteId    String
+  name           String
+  email          String   @unique
+  phone          String
+  enrollmentDate DateTime
+  photo          String?  // Cloudinary URL
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institute      Institute     @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  certificates   Certificate[]
+
+  @@index([email])
+  @@index([instituteId])
+  @@map("students")
+}
+
+model Certificate {
+  id                   String   @id @default(cuid())
+  certificateNumber    String   @unique
+  studentId            String
+  studentName          String
+  studentEmail         String?
+  courseName           String
+  grade                String
+  completionDate       DateTime
+  issueDate            DateTime @default(now())
+  qrCode               String   // Base64 QR code
+  issuedBy             String
+  certificateImage     String?  // Cloudinary URL
+  instituteId          String
+  instituteName        String
+  
+  // Security fields
+  certificateHash      String   // SHA-256 hash
+  certificateSignature String   // HMAC signature
+  
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  student              Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  institute            Institute  @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@index([certificateNumber])
+  @@index([studentId])
+  @@index([instituteId])
+  @@index([studentEmail])
+  @@map("certificates")
+}
+
+model OTP {
+  id        String   @id @default(cuid())
+  email     String
+  phone     String
+  emailOTP  String
+  phoneOTP  String
+  verified  Boolean  @default(false)
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+  @@map("otps")
+}
+
+model SecurityLog {
+  id        String   @id @default(cuid())
+  action    String
+  user      String
+  userRole  String
+  details   Json
+  success   Boolean
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([user])
+  @@index([action])
+  @@index([createdAt])
+  @@map("security_logs")
+}
